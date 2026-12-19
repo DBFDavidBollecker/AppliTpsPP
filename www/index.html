@@ -94,6 +94,7 @@
     • <b>Sortie</b> : met en pause le compteur de travail et lance le compteur de pause.<br>
     • Rectangle <b style="color:var(--vert)">vert</b> si le compteur de travail tourne, <b style="color:var(--orange)">orange</b> sinon.
   </div>
+  <div class="regles" id="pubInfo">Pub : …</div>
   </div>
 </div>
 
@@ -201,16 +202,21 @@ document.addEventListener("visibilitychange", rafraichir);
    (ca-app-pub-XXXX/YYYY), mets TEST = false, et change aussi l'ID d'appli
    dans android/app/src/main/AndroidManifest.xml. */
 const ADS = { TEST: true, BANNER_ID: "ca-app-pub-3940256099942544/6300978111" };
+function infoPub(t){ const e = document.getElementById("pubInfo"); if (e) e.textContent = "Pub : " + t; }
 (async () => {
   try {
-    if (!(window.Capacitor && Capacitor.isNativePlatform && Capacitor.isNativePlatform())) return;
+    if (!(window.Capacitor && Capacitor.isNativePlatform && Capacitor.isNativePlatform())) { infoPub("inactive (pas dans l'appli Android)"); return; }
+    infoPub("démarrage…");
     const AdMob = Capacitor.registerPlugin("AdMob");
-    await AdMob.initialize({ initializeForTesting: ADS.TEST });
     AdMob.addListener("bannerAdSizeChanged", info => {
       document.documentElement.style.setProperty("--pub", (info && info.height ? info.height : 0) + "px");
     });
+    AdMob.addListener("bannerAdLoaded", () => infoPub("bannière chargée"));
+    AdMob.addListener("bannerAdFailedToLoad", e => infoPub("échec de chargement : " + JSON.stringify(e)));
+    await AdMob.initialize({ initializeForTesting: ADS.TEST });
+    infoPub("initialisée, demande de bannière…");
     await AdMob.showBanner({ adId: ADS.BANNER_ID, adSize: "ADAPTIVE_BANNER", position: "BOTTOM_CENTER", margin: 0, isTesting: ADS.TEST });
-  } catch (e) { /* pas de pub : l'appli fonctionne quand même */ }
+  } catch (e) { infoPub("erreur : " + (e && (e.message || JSON.stringify(e)))); }
 })();
 </script>
 </body>
